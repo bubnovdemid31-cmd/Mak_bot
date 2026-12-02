@@ -204,14 +204,15 @@ if (demo) {
     run('INSERT INTO users(id,name,username,role) VALUES(?,?,?,?)', id,name,id==='3'?'k3n89':'',role)
   set('pay_phone','+7 900 000-00-00')
   set('pay_bank','Тестовый банк')
-  run('UPDATE menu SET prepaid=1 WHERE id=1')
+  run('UPDATE menu SET prepaid=1,photo_url=? WHERE id=1','/demo-calzone.webp')
 }
 
 const assets = new Map([
   ['/',['index.html','text/html']],
   ['/app.js',['app.js','text/javascript']],
   ['/style.css',['style.css','text/css']],
-  ['/mak-logo.webp',['mak-logo.webp','image/webp']]
+  ['/mak-logo.webp',['mak-logo.webp','image/webp']],
+  ...(demo ? [['/demo-calzone.webp',['demo-calzone.webp','image/webp']]] : [])
 ].map(([url,[file,type]])=>[url,[readFileSync(new URL('./public/'+file,import.meta.url)),type]]))
 createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
