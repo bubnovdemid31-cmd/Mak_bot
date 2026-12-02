@@ -73,9 +73,9 @@ function menuView() {
   const categories = [...groups.keys()]
   const visible = category && groups.has(category) ? [category] : categories
   const orders = state.orders.filter(active)
-  return `<div class="hero">
-    <div class="hero-copy"><h1>Меню <em>кофейни</em></h1><p>Выберите блюда и заберите заказ в кофейне к удобному времени.</p></div>
-    <div class="hero-photo" aria-hidden="true"></div>
+  return `<div class="menu-heading">
+    <h1>Меню кофейни</h1>
+    <p>Самовывоз из кофейни</p>
   </div>
   ${orders.length?`<aside class="active"><div><strong>Активные заказы</strong><p>${orders.map(order=>`№${order.id} · ${state.statuses[order.status]}`).join('<br>')}</p></div><button data-page="history">Открыть</button></aside>`:''}
   <div class="filters" role="group" aria-label="Категории меню">${['',...categories].map(value=>`<button data-category="${escape(value)}" aria-pressed="${value===category || (!value && !groups.has(category))}">${escape(value||'Всё меню')}</button>`).join('')}</div>

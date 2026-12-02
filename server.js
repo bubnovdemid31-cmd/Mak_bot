@@ -200,7 +200,7 @@ const assets = new Map([
   ['/',['index.html','text/html']],
   ['/app.js',['app.js','text/javascript']],
   ['/style.css',['style.css','text/css']],
-  ['/bakery.webp',['bakery.webp','image/webp']]
+  ['/mak-logo.webp',['mak-logo.webp','image/webp']]
 ].map(([url,[file,type]])=>[url,[readFileSync(new URL('./public/'+file,import.meta.url)),type]]))
 createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff')
