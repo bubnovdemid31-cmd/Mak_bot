@@ -1,6 +1,9 @@
 const tg = window.Telegram?.WebApp
 tg?.ready()
 tg?.expand()
+const details = document.querySelector('#product-details')
+const detailContent = document.querySelector('#product-detail-content')
+let detailId = null
 const screen = document.querySelector('#screen')
 const nav = document.querySelector('#nav')
 const profile = document.querySelector('#profile')
@@ -87,11 +90,39 @@ function menuView() {
 }
 function menuItem(item) {
   return `<article class="product ${item.available?'':'unavailable'}">
-    <div class="product-copy"><h3>${escape(item.name)}</h3><p class="muted description">${escape(item.description)}</p>
-    ${item.prepaid?'<span class="tag">По предоплате</span>':''}</div>
-    <div class="product-foot"><strong class="price">${rub(item.price)}</strong>${item.available?stepper(item.id,true):'<span class="muted">Сегодня нет</span>'}</div>
+    <h3><button class="product-open" data-details="${item.id}">
+      <span class="product-cover">${item.photo_url?`<img src="${escape(item.photo_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>
+      <span class="product-name">${escape(item.name)}</span>
+    </button></h3>
+    <div class="product-foot"><strong class="price">${rub(item.price)}</strong>
+      ${item.available?stepper(item.id,true):'<span class="muted">Сегодня нет</span>'}</div>
   </article>`
 }
+function openDetails(id) {
+  const item=state.menu.find(item=>item.id===id)
+  if(!item) return
+  detailId=id
+  detailContent.innerHTML=`
+    ${item.photo_url?`<img class="detail-photo" src="${escape(item.photo_url)}" alt="${escape(item.name)}" referrerpolicy="no-referrer">`:''}
+    <div class="detail-copy">
+      <h2 id="product-title">${escape(item.name)}</h2>
+      <p class="detail-description">${escape(item.description || 'Описание пока не добавлено.')}</p>
+      <div class="detail-meta"><strong class="price">${rub(item.price)}</strong>
+        ${item.prepaid?'<span class="tag">По предоплате</span>':''}
+        ${item.available?'':'<span class="tag">Сегодня нет</span>'}</div>
+    </div>`
+  details.showModal()
+}
+details.addEventListener('close',()=>{
+  screen.querySelector(`[data-details="${detailId}"]`)?.focus({preventScroll:true})
+  detailId=null
+})
+details.addEventListener('click',event=>{
+  if(event.target===details) details.close()
+})
+document.addEventListener('error',event=>{
+  if(event.target.matches?.('.product-cover img, .detail-photo')) event.target.hidden=true
+},true)
 function stepper(id,menu=false) {
   const qty=cart.get(id)||0
   if(!qty && menu) return `<button class="add-item" data-change="1" data-id="${id}">Добавить</button>`
@@ -145,6 +176,7 @@ function manageView() {
     <label>Название<input name="name" maxlength="90" value="${escape(item.name)}" required></label>
     <label>Категория<input name="category" maxlength="45" value="${escape(item.category)}" required></label>
     <label>Описание<textarea name="description" maxlength="300">${escape(item.description)}</textarea></label>
+    <label>Ссылка на фото<input name="photo_url" type="url" maxlength="2048" placeholder="https://" value="${escape(item.photo_url)}"></label>
     <label>Цена в рублях<input name="price" type="number" min="1" max="100000" value="${item.price||''}" required></label>
     <label class="check"><input type="checkbox" name="prepaid" ${item.prepaid?'checked':''}>Требуется предоплата</label>
     <button class="primary" type="submit">Сохранить</button>${item.id?'<button type="button" data-edit="">Создать новое блюдо</button>':''}</form>
@@ -199,6 +231,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button')
   if(!button || !state || busy) return
   const d=button.dataset
+  if(d.details) return openDetails(Number(d.details))
   if(d.page) return go(d.page)
   if(d.category!==undefined) {
     category=d.category

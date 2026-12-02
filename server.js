@@ -34,6 +34,11 @@ function transaction(fn) {
   try { const result = fn(); db.exec('COMMIT'); return result }
   catch (error) { db.exec('ROLLBACK'); throw error }
 }
+transaction(()=>{
+  if (!all('PRAGMA table_info(menu)').some(column=>column.name==='photo_url')) {
+    db.exec("ALTER TABLE menu ADD COLUMN photo_url TEXT NOT NULL DEFAULT ''")
+  }
+})
 const statuses = {pending:'Ожидает подтверждения', cooking:'Готовится', ready:'Готов к выдаче', completed:'Завершён', cancelled:'Отменён'}
 const next = {pending:'cooking', cooking:'ready', ready:'completed'}
 const local = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Vladivostok',dateStyle:'short',timeStyle:'short'})
@@ -159,9 +164,15 @@ function api(path,method,user,body) {
     if (body.remove===true) return {removed:run('DELETE FROM menu WHERE id=?',body.id).changes}
     const name=clean(body.name,90), category=clean(body.category,45), description=clean(body.description,300)
     requireThat(name && category && Number.isInteger(body.price) && body.price>0 && body.price<=100000,'Заполните название, категорию и цену в рублях')
+    const photo=body.photo_url
+    const photoUrl=typeof photo==='string'?photo.trim():''
+    const parsedPhoto=photoUrl && URL.parse(photoUrl)
+    requireThat(photo===undefined || (typeof photo==='string' && (!photoUrl ||
+      (photoUrl.length<=2048 && parsedPhoto?.protocol==='https:' && !parsedPhoto.username && !parsedPhoto.password))),
+      'Укажите прямую HTTPS-ссылку на фото')
     const values=[name,category,description,body.price,Number(body.prepaid===true)]
-    if (body.id) requireThat(run('UPDATE menu SET name=?,category=?,description=?,price=?,prepaid=? WHERE id=?',...values,body.id).changes,'Позиция удалена',404)
-    else run('INSERT INTO menu(name,category,description,price,prepaid) VALUES(?,?,?,?,?)',...values)
+    if (body.id) requireThat(run('UPDATE menu SET name=?,category=?,description=?,price=?,prepaid=?,photo_url=COALESCE(?,photo_url) WHERE id=?',...values,photo===undefined?null:photoUrl,body.id).changes,'Позиция удалена',404)
+    else run('INSERT INTO menu(name,category,description,price,prepaid,photo_url) VALUES(?,?,?,?,?,?)',...values,photoUrl)
     return {}
   }
   if (path === '/api/payment') return transaction(()=>{
